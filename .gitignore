@@ -1,0 +1,37 @@
+# Python virtual environments & bytecode
+.venv/
+litreview/.venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+litreview/.pytest_cache/
+
+# Node / Frontend dependencies & build outputs
+webui/node_modules/
+webui/dist/
+webui_legacy_nextjs/
+
+# Runtime state, local storage, DB & search indexes
+.local-home/
+.imaging-scientist-runtime/
+litreview/storage/
+data/
+artifacts/
+
+# Local secrets & environment files (keep .env.example)
+user-config/
+litreview/.env
+
+# PDF test & demo corpus materials (manifest & build scripts remain tracked)
+paper/
+test_batch_pdfs_20/
+答辩演示导入论文_10篇/
+
+# Logs, backups & OS junk
+*.log
+*.bak
+*.pid
+.DS_Store
+Thumbs.db

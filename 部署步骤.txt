@@ -1,0 +1,188 @@
+﻿============================================================
+AIScientist 部署步骤（源码版 · AIScientist244）
+第八届全球校园人工智能算法精英大赛·算法主题赛
+============================================================
+
+【先看这一句】
+本文件夹是“源码版”，不含 Python / Node.js 运行时，也不含已安装好的依赖环境。
+目标机要先装 Python 3.12 与 Node.js，在本文件夹内建虚拟环境、按锁定文件装依赖，
+之后才能启动。
+
+包内已包含：全部源码、前端产物 webui\dist、前端依赖 webui\node_modules。
+包内不包含：.venv（Python 依赖环境）、data（工作区，首次启动自动创建）。
+
+【重要】安装依赖必须用 uv sync（按 uv.lock 装锁定版本）。
+实测：用 pip install -e . 会装到最新版 langgraph 组件（langgraph-api 0.16.8），
+启动器的健康检查等不到后端就绪，报 “Backend exited during startup”；
+改用 uv sync 装回锁定版本（langgraph-api 0.10.0）后一次启动成功。
+
+------------------------------------------------------------
+一、目标机条件
+------------------------------------------------------------
+  操作系统      Windows 10 或 11（64 位）
+  Python        3.11 至 3.13，推荐 3.12（实测 3.12.14）
+  Node.js       ≥ 20，推荐 24 LTS（实测 24.14.1）
+  uv            用于按 uv.lock 安装依赖（实测 0.12.13）
+  磁盘          包体约 1.44 GB；依赖环境另需约 2 至 3 GB
+  端口          4716（WebUI）、6174（后端）
+  网络          安装依赖、调用模型服务都需要
+  权限          普通用户即可；不要放在 Program Files 等需管理员权限的位置
+  显卡          仅“重跑花卉微调”时需要 NVIDIA 显卡；只做演示不需要
+
+------------------------------------------------------------
+二、部署前检查（在包目录执行，三条都应为 True）
+------------------------------------------------------------
+  Test-Path .\pyproject.toml
+  Test-Path .\webui\dist\server.js
+  Test-Path .\scripts\start-webui-production.ps1
+
+------------------------------------------------------------
+三、部署步骤（逐行执行，Windows PowerShell）
+------------------------------------------------------------
+
+第 1 步：安装 Python、Node.js 与 uv
+  winget install -e --id Python.Python.3.12
+  winget install -e --id OpenJS.NodeJS.LTS
+  winget install -e --id astral-sh.uv
+  安装后【关闭并重开】PowerShell，验证：
+      node -v
+      uv --version
+  预期：v24.x、uv 版本号。
+  说明：部分机器没有 py 启动器，此时用 uv 创建环境即可（见第 3 步方案 B）。
+
+第 2 步：进入包目录
+  cd /d E:\AIScientist2333  (以本机真实情况为主)
+
+第 3 步：创建虚拟环境（两方案选一）
+  方案 A（有 py 启动器时）：
+      py -3.12 -m venv .venv
+  方案 B（没有 py 启动器时，本次实测所用）：
+      uv venv --python 3.12 --seed .venv
+  验证：
+      .\.venv\Scripts\python.exe -V
+  预期：Python 3.12.x。
+
+第 4 步：按锁定文件安装依赖（本步是关键，需联网 5--20 分钟）
+      uv sync
+  验证：
+      .\.venv\Scripts\imaging-scientist.exe --version
+  预期：输出 Imaging Scientist 0.2.1。
+  如果这里改用 pip install -e .，会装到最新版 langgraph 组件而导致启动失败，
+  出现本节开头所述的 “Backend exited during startup”。
+
+第 5 步：运行配置向导（推荐）
+  双击包根目录的 onboard.bat，或在 PowerShell 中执行：
+      .\onboard.bat
+
+  向导依次询问：
+    ① 界面后端：WebUI / TUI / CLI 三选一（演示选 WebUI）
+    ② 模型供应商：DashScope（通义千问）、DeepSeek、OpenAI、Anthropic 等 18 家
+    ③ 认证方式：粘贴 API Key（也可选 OAuth）
+    ④ 模型：从列表选择，或手动输入模型名
+    ⑤ 工作区模式：daemon / run（默认即可）
+  选择结果写入 user-config\config.yaml，也就是启动脚本读取的那份配置。
+  向导会自动检查 .venv 是否存在，所以必须先完成第 4 步。
+
+  注意：向导不设置代理。若目标机需经代理上网，向导结束后手动编辑
+  user-config\config.yaml 的 gateway_proxy 一行；没有代理就保持为空，
+  否则模型请求会全部失败。
+
+  不用向导也可以：直接编辑 user-config\config.yaml，设置 provider、model、
+  对应 *_api_key 与 gateway_proxy，效果相同。
+
+  端口：默认 4716（页面）与 6174（后端）；被占用时启动参数可改（见第 6 步）。
+
+第 6 步：启动
+  推荐命令（工作区指向包内 data，换电脑通用）：
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-webui-production.ps1 -RepoRoot . -Workdir .\data
+  也可以双击 start-webui.bat，但注意：该 bat 写死了 -Workdir "E:\data"，
+  目标机若没有 E 盘或无法创建 E:\data，双击会失败；
+  此时改用上面那条命令，或把 bat 里的 E:\data 改成 .\data。
+
+  改端口：命令末尾追加 -WebUiPort 4717 -BackendPort 6175（两个端口必须不同）。
+
+  实测输出（本次部署）：
+      Preparing Imaging Scientist runtime...
+      Starting backend on http://127.0.0.1:6174...
+        Backend is initializing (4s elapsed)...
+      Starting WebUI on http://127.0.0.1:4716...
+        WebUI is initializing (3 s elapsed)...
+        WebUI is initializing (6 s elapsed)...
+      Backend ready: http://127.0.0.1:6174
+      WebUI ready:   http://127.0.0.1:4716
+      Logs:          ...\.local-home\logs
+  从执行到就绪约 20 至 40 秒。
+
+第 7 步：验证（三项）
+  (1) 后端：另开 PowerShell 执行
+          Invoke-WebRequest http://127.0.0.1:6174/ok -UseBasicParsing
+      预期：状态码 200。
+  (2) 后端信息：
+          Invoke-WebRequest http://127.0.0.1:6174/info -UseBasicParsing
+      预期：返回 JSON，含 "version":"0.10.0"。
+  (3) 页面：浏览器打开 http://127.0.0.1:4716
+      预期：标题为 Imaging Scientist，能新建项目。
+  本次实测三项均通过（/ok 200、/info 200、页面 200 且标题 Imaging Scientist）。
+
+第 8 步：停止
+      powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\stop-webui.ps1 -RepoRoot .
+  或双击 stop_webui.bat。
+  预期：终端打印 “Stopped N imaging_scientist process(es)”，两个端口释放。
+
+第 9 步（可选）：重跑花卉微调才需要 GPU 依赖
+  源码包不含 PyTorch，只做演示不用装。需要时：
+      .\.venv\Scripts\python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+  验证：
+      .\.venv\Scripts\python.exe -c "import torch;print(torch.__version__, torch.cuda.is_available())"
+
+------------------------------------------------------------
+四、常见问题
+------------------------------------------------------------
+  报错：Backend Python was not found
+  原因：没有创建 .venv，或包被移动后路径变了
+  处理：重做第 3 步；确认 .venv\Scripts\python.exe 存在
+
+  报错：Node.js 20 or newer is required
+  原因：未装 Node.js，或装完没重开终端
+  处理：重开 PowerShell；node -v 有输出即可
+
+  报错：Backend exited during startup / did not become healthy within 60 seconds
+  原因：依赖版本不对（常见于用 pip install -e . 装了最新版 langgraph）
+  处理：执行 uv sync 覆盖为锁定版本，再按第 6 步启动
+
+  报错：Port 4716 is already in use
+  原因：端口被占用（含上次没停干净的进程）
+  处理：先跑第 8 步停止；仍占用则改用 -WebUiPort 4717 -BackendPort 6175
+
+  页面空白或 404
+  原因：webui\dist 缺失
+  处理：确认 webui\dist\server.js 存在；确实缺失则 cd webui; npm ci; npm run build
+
+  模型不回复或连接错误
+  原因：密钥未填、变量名不匹配、代理配置错误
+  处理：核对 provider 与对应 *_api_key；没有代理时清空 gateway_proxy
+
+  依赖安装慢或失败
+  处理：重跑 uv sync（已下载的包会复用）；网络差时先配镜像源
+
+------------------------------------------------------------
+五、本次实测记录（2026-10-28，本机）
+------------------------------------------------------------
+  机器环境    Windows 11，Python 3.12.14，Node 24.14.1，uv 0.12.13
+  部署路径    E:\AIScientist244
+  步骤        方案 B 建 venv（uv venv --python 3.12 --seed）
+              第 4 步用 uv sync（首次用 pip 装到最新版，启动失败；改 uv sync 后成功）
+  启动        start-webui-production.ps1 -RepoRoot . -Workdir .\data
+  结果        /ok 200；/info 200（langgraph-api 0.10.0）；页面 200，标题 Imaging Scientist
+  停止        stop-webui.ps1 -RepoRoot .（停掉 6 个进程，端口释放）
+  结论        按本文档步骤，可在本机从零部署并正常启动
+
+------------------------------------------------------------
+六、发布前检查（团队内部，外发前可删掉本节）
+------------------------------------------------------------
+  [ ] user-config\config.yaml 中 *_api_key 全部清空
+  [ ] user-config\dotenv.env 中密钥同样清空
+  [ ] gateway_proxy 按目标机情况留空或填写正确
+  [ ] data\ 不含旧任务
+  [ ] 未打包 .venv、.local-home、.imaging-scientist-runtime
+  [ ] webui\dist\server.js 存在
