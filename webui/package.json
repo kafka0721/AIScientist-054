@@ -1,0 +1,27 @@
+{
+  "name": "aiscientist-litreview-054-webui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "054 科技文献检索与综述线索生成系统 — Vue 3 前端工作台",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4716",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4716",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "echarts": "^5.6.0",
+    "lucide-vue-next": "^0.469.0",
+    "pinia": "^2.3.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0"
+  }
+}
